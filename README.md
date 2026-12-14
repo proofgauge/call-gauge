@@ -126,10 +126,12 @@ Reads Python, JavaScript / TypeScript, Jupyter notebooks, shell / curl, JSON, YA
 
 call-gauge was built with **Grok Bot**, xAI's AI assistant, working in its own Linux workspace.
 
-- **Done by Grok Bot:** the research (xAI docs and the public issues linked above, read on 2026-12-15), the rules and their sources, the code in `src/`, the automated tests, the demo project, the GitHub Action, the CI on Ubuntu, Windows and macOS, and these READMEs.
+- **Done by Grok Bot:** the research (xAI docs and the public issues linked above, read on 2026-12-15), the rules and their sources, the code in `src/`, the automated tests, the demo project, the GitHub Action, the CI (Ubuntu, Windows and macOS), and these READMEs.
 - **Done by the project owner, outside Grok Bot:** asking for a tool for Grok developers, and approving publication.
 - **Checked for real:** the automated tests; the `reasoning=` TypeError with the OpenAI Python SDK 3.69.0 (no request sent); and runs on three public xAI projects, described in [reports/verification-2026-12-15.md](reports/verification-2026-12-15.md).
 - **Not checked yet:** `--live` has only been tested against a mocked API response, because we have not run it with a real xAI key. No outside users so far.
+
+**CI status (2026-12-15):** the 30 tests pass in CI on **Ubuntu and Windows with Node.js 20, 22 and 24**, and the GitHub Action job passes. The **macOS job has not been confirmed yet**: GitHub reported that macOS runner capacity was constrained, and the macOS jobs stayed queued until GitHub cancelled them without running ("The job was not acquired by Runner of type hosted"). Two earlier macOS jobs did run and pass (macOS with Node.js 22, and macOS 15 with Node.js 20). The 30 tests also pass locally on Linux. See the [CI runs](https://github.com/proofgauge/call-gauge/actions).
 
 ## Privacy
 

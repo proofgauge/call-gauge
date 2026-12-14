@@ -4,7 +4,9 @@ What was actually run for call-gauge 0.1.0, and what was not.
 
 ## Automated tests
 
-30 tests (17 rule and scanner tests, 13 command-line, npm-bin, guided-mode, live-check and README tests), run with Node.js on Linux before release, and in [CI](https://github.com/proofgauge/call-gauge/actions) on Ubuntu, Windows and macOS with Node.js 20, 22 and 24. CI also runs this repository as a GitHub Action on the demo project and on a clean project.
+30 tests (17 rule and scanner tests, 13 command-line, npm-bin, guided-mode, live-check and README tests), run with Node.js on Linux before release, and in [CI](https://github.com/proofgauge/call-gauge/actions).
+
+**CI status on the latest commit (2026-12-15):** Ubuntu and Windows pass with Node.js 20, 22 and 24, and the job that runs this repository as a GitHub Action passes (on the demo project and on a clean project). **macOS is not confirmed on the latest commit.** GitHub's status page reported "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times", and the macOS jobs stayed queued for about 15 minutes and were then cancelled without running ("The job was not acquired by Runner of type hosted even after multiple attempts"). Earlier runs did get macOS runners twice: macOS with Node.js 22 (commit 7e1c1b4) and macOS 15 with Node.js 20 (commit 39d325b), both passed. To ask for fewer macOS runners, the macOS job now runs Node.js 20, 22 and 24 one after another in a single job. Re-check the [CI runs](https://github.com/proofgauge/call-gauge/actions) later.
 
 ## One fact checked by hand
 
