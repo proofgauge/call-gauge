@@ -35,7 +35,7 @@ jobs:
   # ("The job was not acquired by Runner of type hosted"), so macOS runs Node.js 20, 22 and 24
   # one after another in a single job.
   test-macos:
-    runs-on: macos-13
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
