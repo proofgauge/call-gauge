@@ -1,0 +1,6 @@
+node_modules/
+call-gauge-report.*
+call-gauge.sarif
+demo.json
+*.log
+.DS_Store

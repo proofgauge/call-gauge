@@ -1,0 +1,39 @@
+name: 'call-gauge: check Grok / xAI API calls'
+description: 'Finds retired Grok models, removed Live Search, parameters Grok rejects, uncapped server-side tool loops and xAI keys in code. Offline.'
+author: 'proofgauge'
+branding:
+  icon: 'check-circle'
+  color: 'gray-dark'
+inputs:
+  path:
+    description: 'Folder to check, relative to the repository root.'
+    default: '.'
+  fail-on:
+    description: 'Fail the step at this level or worse: fail, warn, info or none.'
+    default: 'fail'
+  sarif:
+    description: 'Optional file name for a SARIF report (for github/codeql-action/upload-sarif).'
+    default: ''
+  include-tests:
+    description: 'Also read test files and folders (true/false).'
+    default: 'false'
+  include-docs:
+    description: 'Also read .md/.rst/.txt files (true/false).'
+    default: 'false'
+runs:
+  using: 'composite'
+  steps:
+    - name: call-gauge
+      shell: bash
+      env:
+        CG_PATH: ${{ inputs.path }}
+        CG_FAIL_ON: ${{ inputs.fail-on }}
+        CG_SARIF: ${{ inputs.sarif }}
+        CG_TESTS: ${{ inputs.include-tests }}
+        CG_DOCS: ${{ inputs.include-docs }}
+      run: |
+        args=("$CG_PATH" --fail-on "$CG_FAIL_ON")
+        if [ -n "$CG_SARIF" ]; then args+=(--sarif "$CG_SARIF"); fi
+        if [ "$CG_TESTS" = "true" ]; then args+=(--include-tests); fi
+        if [ "$CG_DOCS" = "true" ]; then args+=(--include-docs); fi
+        node "$GITHUB_ACTION_PATH/src/cli.mjs" "${args[@]}"

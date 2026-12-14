@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [20, 22, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Tests (also checks that only src/live.mjs can use the network)
+        run: npm test
+      - name: CLI smoke
+        shell: bash
+        run: |
+          node src/cli.mjs --help
+          node src/cli.mjs --demo --quiet
+          node src/cli.mjs fixtures/clean
+          node src/cli.mjs --demo --json - > demo.json
+          node -e "const j=require('./demo.json'); if (j.verdict!=='FAIL') process.exit(1)"
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run this repository as a GitHub Action on the demo project
+        uses: ./
+        with:
+          path: fixtures/demo
+          fail-on: none
+          sarif: call-gauge.sarif
+      - name: SARIF was written
+        run: node -e "const s=require('./call-gauge.sarif'); if (!s.runs[0].results.length) process.exit(1); console.log(s.runs[0].results.length + ' results')"
+      - name: Clean project passes with the default fail-on
+        uses: ./
+        with:
+          path: fixtures/clean

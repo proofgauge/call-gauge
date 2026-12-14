@@ -1,0 +1,5 @@
+# Model settings for the sample app
+chat_model: grok-4-fast-non-reasoning
+coding_model: grok-code-fast-1
+agent_model: grok-build-0.1
+image_model: grok-imagine-image-2.0

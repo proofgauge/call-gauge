@@ -1,0 +1,55 @@
+{
+  "name": "call-gauge",
+  "version": "0.1.0",
+  "description": "Will your Grok / xAI API calls still work, and what will they cost? Offline check of your code for retired Grok models, removed Live Search, parameters Grok rejects, uncapped server-side tool loops and API keys in code. GitHub Action and SARIF included.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "call-gauge": "src/cli.mjs"
+  },
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "fixtures/demo",
+    "docs",
+    "action.yml",
+    "README.md",
+    "README.ja.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs --interactive",
+    "demo": "node src/cli.mjs --demo",
+    "check:no-network": "node scripts/check-no-network.mjs",
+    "test": "node scripts/check-no-network.mjs && node --test --test-concurrency=1 test/unit.test.mjs test/cli.test.mjs"
+  },
+  "keywords": [
+    "grok",
+    "xai",
+    "xai-api",
+    "grok-api",
+    "lint",
+    "deprecation",
+    "migration",
+    "responses-api",
+    "sarif",
+    "github-action",
+    "offline"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/proofgauge/call-gauge.git"
+  },
+  "homepage": "https://github.com/proofgauge/call-gauge#readme",
+  "bugs": {
+    "url": "https://github.com/proofgauge/call-gauge/issues"
+  },
+  "author": "proofgauge"
+}
