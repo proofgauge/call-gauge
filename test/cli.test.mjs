@@ -58,6 +58,9 @@ test('GitHub annotations are printed in Actions and never contain the key', () =
   assert.equal(r.code, 1);
   assert.match(r.out, /::error file=[^,]+\/src\/a\.py,line=1,title=call-gauge CG050/);
   assert.ok(!r.out.includes(k.slice(6)) && !r.err.includes(k.slice(6)));
+  const j = run([dir, '--json', '-'], { env: { GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: path.dirname(dir) } });
+  assert.equal(JSON.parse(j.out).verdict, 'FAIL');
+  assert.ok(!run([dir, '--no-annotations'], { env: { GITHUB_ACTIONS: 'true' } }).out.includes('::error'));
 });
 
 test('usage errors exit 3; --explain and --list-rules work', () => {

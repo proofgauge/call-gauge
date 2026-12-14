@@ -91,7 +91,7 @@ XAI_API_KEY=... npx --yes github:proofgauge/call-gauge . --live   # also compare
 | `[folder]` | Folder (or one file) to check. Default: the current folder. |
 | `--fail-on fail\|warn\|info\|none` | Exit 1 when a finding at this level or worse exists (default `fail`). |
 | `--json [file\|-]`, `--md [file]`, `--sarif [file]` | Save reports. `--json -` prints JSON on stdout and the text on stderr. |
-| `--annotations` | Print GitHub Actions annotations (automatic when `GITHUB_ACTIONS=true`). |
+| `--annotations`, `--no-annotations` | Print GitHub Actions annotations, or never print them (default: automatic when `GITHUB_ACTIONS=true`, except with `--json -`). The Action has an `annotations: true\|false` input. |
 | `--include-tests`, `--include-docs` | Also read test files (skipped by default, they often use old IDs on purpose) and `.md` / `.rst` / `.txt` files. |
 | `--live` | Send one `GET https://api.x.ai/v1/models` with your `XAI_API_KEY` (listing models does not generate tokens) and flag model IDs your key cannot see (CG060). |
 | `--quiet`, `--list-rules`, `--explain CG030`, `-i` | Shorter output, all rules, one rule, guided mode. |

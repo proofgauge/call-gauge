@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           node src/cli.mjs --help
-          node src/cli.mjs --demo --quiet
+          node src/cli.mjs --demo --quiet --no-annotations
           node src/cli.mjs fixtures/clean
           node src/cli.mjs --demo --json - > demo.json
           node -e "const j=require('./demo.json'); if (j.verdict!=='FAIL') process.exit(1)"
@@ -41,8 +41,9 @@ jobs:
           path: fixtures/demo
           fail-on: none
           sarif: call-gauge.sarif
+          annotations: false
       - name: SARIF was written
-        run: node -e "const s=require('./call-gauge.sarif'); if (!s.runs[0].results.length) process.exit(1); console.log(s.runs[0].results.length + ' results')"
+        run: node -e "const s=JSON.parse(require('fs').readFileSync('call-gauge.sarif','utf8')); if (!s.runs[0].results.length) process.exit(1); console.log(s.runs[0].results.length + ' results')"
       - name: Clean project passes with the default fail-on
         uses: ./
         with:

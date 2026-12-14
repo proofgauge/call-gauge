@@ -20,6 +20,9 @@ inputs:
   include-docs:
     description: 'Also read .md/.rst/.txt files (true/false).'
     default: 'false'
+  annotations:
+    description: 'Show findings as annotations on the run and pull request (true/false).'
+    default: 'true'
 runs:
   using: 'composite'
   steps:
@@ -31,9 +34,11 @@ runs:
         CG_SARIF: ${{ inputs.sarif }}
         CG_TESTS: ${{ inputs.include-tests }}
         CG_DOCS: ${{ inputs.include-docs }}
+        CG_ANN: ${{ inputs.annotations }}
       run: |
         args=("$CG_PATH" --fail-on "$CG_FAIL_ON")
         if [ -n "$CG_SARIF" ]; then args+=(--sarif "$CG_SARIF"); fi
         if [ "$CG_TESTS" = "true" ]; then args+=(--include-tests); fi
         if [ "$CG_DOCS" = "true" ]; then args+=(--include-docs); fi
+        if [ "$CG_ANN" = "false" ]; then args+=(--no-annotations); else args+=(--annotations); fi
         node "$GITHUB_ACTION_PATH/src/cli.mjs" "${args[@]}"

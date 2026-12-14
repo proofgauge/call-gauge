@@ -22,7 +22,8 @@ const HELP = 'call-gauge ' + VERSION + ' - will your Grok / xAI API calls still 
 '  --json [file|-]     save JSON (- prints JSON on stdout, the text report goes to stderr)\n' +
 '  --md [file]         save a Markdown report (default call-gauge-report.md)\n' +
 '  --sarif [file]      save SARIF for GitHub code scanning (default call-gauge.sarif)\n' +
-'  --annotations       print GitHub Actions annotations (automatic when GITHUB_ACTIONS=true)\n' +
+'  --annotations       print GitHub Actions annotations (automatic when GITHUB_ACTIONS=true, except with --json -)\n' +
+'  --no-annotations    never print them\n' +
 '  --fail-on <level>   exit 1 when a finding of this level or worse exists: fail (default), warn, info, none\n' +
 '  --include-docs      also read .md / .rst / .txt files (example code in docs)\n' +
 '  --include-tests     also read test files and folders (skipped by default: tests often use old IDs on purpose)\n' +
@@ -46,6 +47,7 @@ export function parseArgs(argv) {
     else if (a === '--include-docs') o.includeDocs = true;
     else if (a === '--include-tests') o.includeTests = true;
     else if (a === '--annotations') o.annotations = true;
+    else if (a === '--no-annotations') o.annotations = false;
     else if (a === '--live') o.live = true;
     else if (a === '--list-rules') o.listRules = true;
     else if (a === '--explain') { o.explain = argv[++i]; if (!o.explain) throw new Error('--explain needs a rule id, e.g. CG030'); }
@@ -99,7 +101,7 @@ export async function main(argv, io = { out: (s) => process.stdout.write(s), err
   if (o.json && o.json !== '-') { save(o.json, renderJson(res, { live: liveNote })); io.err('Saved ' + o.json + '\n'); }
   if (o.md) { save(o.md, renderMarkdown(res)); io.err('Saved ' + o.md + '\n'); }
   if (o.sarif) { save(o.sarif, renderSarif(res)); io.err('Saved ' + o.sarif + '\n'); }
-  if (o.annotations || io.env.GITHUB_ACTIONS === 'true') {
+  if (o.annotations === true || (o.annotations === undefined && io.env.GITHUB_ACTIONS === 'true' && o.json !== '-')) {
     let prefix = '';
     if (!o.demo && io.env.GITHUB_WORKSPACE) { const r = path.relative(io.env.GITHUB_WORKSPACE, path.resolve(root)); prefix = r && statSync(root).isDirectory() ? r.split(path.sep).join('/') + '/' : ''; }
     io.out(renderAnnotations(res, prefix));
