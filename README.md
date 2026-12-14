@@ -1,5 +1,7 @@
 # call-gauge
 
+[![ci](https://github.com/proofgauge/call-gauge/actions/workflows/ci.yml/badge.svg)](https://github.com/proofgauge/call-gauge/actions/workflows/ci.yml)
+
 **Will your Grok API code still work, and what will it cost?** call-gauge reads your project and finds the xAI API calls that quietly changed under you: retired Grok model names that are now answered by a different model at a different price, the removed Live Search, parameters Grok rejects with an error, server-side search tools with no cap on the agent loop, and xAI API keys written into code. Every finding says why, how to fix it, and links to the xAI page it is based on.
 
 Works offline. No API key needed, no dependencies. Optional `--live` check with your own key. MIT license.
