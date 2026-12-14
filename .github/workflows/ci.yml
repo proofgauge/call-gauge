@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15]
+        os: [ubuntu-latest, windows-latest]
         node: [20, 22, 24]
     runs-on: ${{ matrix.os }}
     steps:
@@ -28,6 +28,56 @@ jobs:
           node src/cli.mjs --help
           node src/cli.mjs --demo --quiet --no-annotations
           node src/cli.mjs fixtures/clean
+          node src/cli.mjs --demo --json - > demo.json
+          node -e "const j=require('./demo.json'); if (j.verdict!=='FAIL') process.exit(1)"
+
+  # macOS hosted runners were often not acquired when three macOS jobs were queued at once
+  # ("The job was not acquired by Runner of type hosted"), so macOS runs Node.js 20, 22 and 24
+  # one after another in a single job.
+  test-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tests on Node.js 20 (also checks that only src/live.mjs can use the network)
+        run: npm test
+      - name: CLI smoke on Node.js 20
+        shell: bash
+        run: |
+          node -v
+          node src/cli.mjs --help > /dev/null
+          node src/cli.mjs --demo --quiet --no-annotations > /dev/null
+          node src/cli.mjs fixtures/clean > /dev/null
+          node src/cli.mjs --demo --json - > demo.json
+          node -e "const j=require('./demo.json'); if (j.verdict!=='FAIL') process.exit(1)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests on Node.js 22 (also checks that only src/live.mjs can use the network)
+        run: npm test
+      - name: CLI smoke on Node.js 22
+        shell: bash
+        run: |
+          node -v
+          node src/cli.mjs --help > /dev/null
+          node src/cli.mjs --demo --quiet --no-annotations > /dev/null
+          node src/cli.mjs fixtures/clean > /dev/null
+          node src/cli.mjs --demo --json - > demo.json
+          node -e "const j=require('./demo.json'); if (j.verdict!=='FAIL') process.exit(1)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tests on Node.js 24 (also checks that only src/live.mjs can use the network)
+        run: npm test
+      - name: CLI smoke on Node.js 24
+        shell: bash
+        run: |
+          node -v
+          node src/cli.mjs --help > /dev/null
+          node src/cli.mjs --demo --quiet --no-annotations > /dev/null
+          node src/cli.mjs fixtures/clean > /dev/null
           node src/cli.mjs --demo --json - > demo.json
           node -e "const j=require('./demo.json'); if (j.verdict!=='FAIL') process.exit(1)"
 
