@@ -4,7 +4,7 @@ What was actually run for call-gauge 0.1.0, and what was not.
 
 ## Automated tests
 
-29 tests (17 rule and scanner tests, 12 command-line, guided-mode, live-check and README tests), run with Node.js on Linux before release, and in [CI](https://github.com/proofgauge/call-gauge/actions) on Ubuntu, Windows and macOS with Node.js 20, 22 and 24. CI also runs this repository as a GitHub Action on the demo project and on a clean project.
+30 tests (17 rule and scanner tests, 13 command-line, npm-bin, guided-mode, live-check and README tests), run with Node.js on Linux before release, and in [CI](https://github.com/proofgauge/call-gauge/actions) on Ubuntu, Windows and macOS with Node.js 20, 22 and 24. CI also runs this repository as a GitHub Action on the demo project and on a clean project.
 
 ## One fact checked by hand
 

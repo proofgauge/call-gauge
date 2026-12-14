@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // call-gauge command line.
-import { writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
+import { writeFileSync, mkdirSync, existsSync, statSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scan } from './scan.mjs';
@@ -110,5 +110,5 @@ export async function main(argv, io = { out: (s) => process.stdout.write(s), err
   return exitCodeFor(res, o.failOn) || code;
 }
 
-const invoked = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const invoked = (() => { try { return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })();
 if (invoked) main(process.argv.slice(2)).then((c) => { process.exitCode = c; });

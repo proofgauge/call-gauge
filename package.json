@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "call-gauge": "src/cli.mjs"
+    "call-gauge": "src/bin.mjs"
   },
   "main": "src/index.mjs",
   "exports": {

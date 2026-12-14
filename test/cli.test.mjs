@@ -120,3 +120,10 @@ test('README files carry exactly one disclaimer section that matches the tool', 
   const ja = readFileSync(path.join(ROOT, 'README.ja.md'), 'utf8');
   assert.equal((ja.match(/^## 免責$/gm) || []).length, 1);
 });
+
+test('the npm bin entry (src/bin.mjs) runs the CLI', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'src', 'bin.mjs'), '--version'], { encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /^0\.1\.0/);
+});
