@@ -15,6 +15,7 @@
   "files": [
     "src",
     "fixtures/demo",
+    "fixtures/cost",
     "docs",
     "action.yml",
     "README.md",
@@ -27,8 +28,9 @@
   "scripts": {
     "start": "node src/cli.mjs --interactive",
     "demo": "node src/cli.mjs --demo",
+    "estimate": "node src/cli.mjs --estimate-demo",
     "check:no-network": "node scripts/check-no-network.mjs",
-    "test": "node scripts/check-no-network.mjs && node --test --test-concurrency=1 test/unit.test.mjs test/cli.test.mjs"
+    "test": "node scripts/check-no-network.mjs && node --test --test-concurrency=1 test/unit.test.mjs test/cli.test.mjs test/cost.test.mjs"
   },
   "keywords": [
     "grok",

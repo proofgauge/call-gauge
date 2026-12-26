@@ -8,6 +8,8 @@ Works offline. No API key needed, no dependencies. Optional `--live` check with 
 
 日本語: [README.ja.md](README.ja.md)
 
+**Planning a budget?** [Estimate token and tool costs offline](#estimate-token-and-tool-costs-offline) with your own volumes and prices.
+
 ```text
 == FAIL (6): Will break or is unsafe ==
 
@@ -68,6 +70,34 @@ call-gauge only reads your files. Nothing is changed and nothing is sent anywher
 | **INFO** | Worth knowing, nothing is broken (for example: Chat Completions is deprecated, a setting is ignored). |
 | **PASS** | Nothing found. Not a guarantee: call-gauge reads text and can miss things. |
 
+## Estimate token and tool costs offline
+
+From the project directory with Node.js 20 or later, try the sample or supply a local JSON plan. This mode reads only the plan. It does not scan the project, contact a service or infer prices from a model name.
+
+```sh
+node src/cli.mjs --estimate-demo
+node src/cli.mjs --estimate fixtures/cost/example.json --budget-usd 13.65 --json -
+node src/cli.mjs --estimate fixtures/cost/example.json --md costs.md
+```
+
+The [sample plan](fixtures/cost/example.json) uses made-up prices. Its 1,000 lookups cost $12.45, including $10 for 2,000 tool calls. Another 200 summaries cost $1.20. The **total is $13.65**. Set the budget to `13.64` to see a one-cent overrun. A budget check only compares the estimate. It cannot limit actual spending.
+
+Copy the plan and replace the sample values. Keep it under 1 MB. Give each workload a unique, non-sensitive name. Supply `requests` for the entire period and the following values **per request**, including any repeated model calls.
+
+| Field | How to count it |
+|---|---|
+| `inputTokens` | All input tokens, including cached input. |
+| `cachedInputTokens` | The cached portion of input, zero by default. |
+| `outputTokens` | Total billable output tokens. |
+| `usdPerMillion` | Prices per million tokens for `input` (uncached), `output` and `cached` when used. |
+| `tools` | Optional array of tools. Each needs a unique `name`, `calls` per request and `usdPerCall`. Count every billable call, including parallel calls in one turn. |
+
+Use integer counts between 0 and 9,007,199,254,740,991, with at least one request. Quote USD prices as decimal strings with up to six decimal places. Include every charge you want counted. Split different prices or workloads into separate rows. Each subtotal equals requests multiplied by the cost of uncached input, cached input, output and tool calls for one request.
+
+`--budget-usd` accepts up to 12 decimal places. Exit code `0` includes equality, `1` means over budget and `3` indicates an invalid plan, option or output path. Estimate reports require new output files. With `--json -`, stdout contains only JSON and stderr gets the summary. Counts and USD amounts in the report are decimal strings so large totals and fractional cents survive export.
+
+For library use, import `estimateCost` from `call-gauge` and call `estimateCost(plan, { budgetUsd: '13.65' })`. Run `npm test` for synthetic regression tests.
+
 ## Pro / CI
 
 ```sh
@@ -115,7 +145,7 @@ XAI_API_KEY=... npx --yes github:proofgauge/call-gauge . --live   # also compare
 | CG022 | WARN | Reasoning effort value not documented for that model |
 | CG023 | FAIL | `reasoning=` passed to `chat.completions.create()` in Python (TypeError) |
 | CG024 | INFO | Parameters the Responses API accepts but ignores |
-| CG030 | WARN | `web_search`, `x_search`, `code_execution`, `collections_search` or MCP tools without `max_turns` |
+| CG030 | WARN | A positive turn limit could not be confirmed for server-side tools. Check the runtime value when using a variable. |
 | CG040 | INFO | Chat Completions (deprecated; Responses API recommended) |
 | CG050 | FAIL | xAI API key written in a file (always masked) |
 | CG060 | WARN | `--live` only: model ID not listed for your key today |
@@ -124,7 +154,7 @@ Reads Python, JavaScript / TypeScript, Jupyter notebooks, shell / curl, JSON, YA
 
 ## How this was built (Grok Bot scope)
 
-call-gauge was built with **Grok Bot**, xAI's AI assistant, working in its own Linux workspace.
+The original version of call-gauge was built with **Grok Bot**, xAI's AI assistant, working in its own Linux workspace. The cost estimator and the additional turn-limit tests were developed later with synthetic examples.
 
 - **Done by Grok Bot:** the research (xAI docs and the public issues linked above, read on 2026-12-15), the rules and their sources, the code in `src/`, the automated tests, the demo project, the GitHub Action, the CI (Ubuntu, Windows and macOS), and these READMEs.
 - **Done by the project owner, outside Grok Bot:** asking for a tool for Grok developers, and approving publication.

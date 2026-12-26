@@ -56,7 +56,7 @@ export const RULES = {
   CG022: { sev: 'WARN', title: 'Reasoning effort value is not documented for this model', src: 'reasoning' },
   CG023: { sev: 'FAIL', title: 'reasoning= is not a chat.completions.create() argument in the OpenAI Python SDK', src: 'reasoning' },
   CG024: { sev: 'INFO', title: 'Parameter is accepted but ignored on the Responses API', src: 'reasoning' },
-  CG030: { sev: 'WARN', title: 'Server-side tools without max_turns: no cap on the agent loop', src: 'turns' },
+  CG030: { sev: 'WARN', title: 'Server-side tools without a verified max_turns limit', src: 'turns' },
   CG040: { sev: 'INFO', title: 'Chat Completions is deprecated; new features land on the Responses API', src: 'chat' },
   CG050: { sev: 'FAIL', title: 'An xAI API key is written in the code', src: 'keys' },
   CG060: { sev: 'WARN', title: 'Model is not listed for your API key (live check)', src: 'models' },

@@ -17,8 +17,11 @@ const HELP = 'call-gauge ' + VERSION + ' - will your Grok / xAI API calls still 
 'Usage:\n' +
 '  call-gauge [folder]            check a folder (default: the current folder)\n' +
 '  call-gauge --demo              check the bundled sample project\n' +
+'  call-gauge --estimate <file>   estimate USD from a local JSON plan, without scanning code\n' +
+'  call-gauge --estimate-demo     try the synthetic cost plan\n' +
 '  call-gauge -i                  guided mode (questions and answers)\n\n' +
 'Options:\n' +
+'  --budget-usd <amount>  in estimate mode exit 1 if the total exceeds this budget\n' +
 '  --json [file|-]     save JSON (- prints JSON on stdout, the text report goes to stderr)\n' +
 '  --md [file]         save a Markdown report (default call-gauge-report.md)\n' +
 '  --sarif [file]      save SARIF for GitHub code scanning (default call-gauge.sarif)\n' +
@@ -32,7 +35,7 @@ const HELP = 'call-gauge ' + VERSION + ' - will your Grok / xAI API calls still 
 '  --list-rules        show every rule and its source\n' +
 '  --explain <rule>    explain one rule, e.g. --explain CG030\n' +
 '  --version, --help\n\n' +
-'Exit codes: 0 OK, 1 findings at or above --fail-on, 2 --live failed, 3 usage error.\n';
+'Exit codes: 0 OK, 1 over budget or findings at or above --fail-on, 2 --live failed, 3 usage error.\n';
 
 export function parseArgs(argv) {
   const o = { root: undefined, failOn: 'fail' };
@@ -42,6 +45,18 @@ export function parseArgs(argv) {
     if (a === '--help' || a === '-h') o.help = true;
     else if (a === '--version' || a === '-v') o.version = true;
     else if (a === '--demo') o.demo = true;
+    else if (a === '--estimate' || a === '--estimate-demo') {
+      if (o.estimate || o.estimateDemo) throw new Error('Choose one cost plan');
+      if (a === '--estimate-demo') o.estimateDemo = true;
+      else {
+        if (!takesOptional(i) || !argv[i + 1] || argv[i + 1] === '-') throw new Error('--estimate needs a JSON file');
+        o.estimate = argv[++i];
+      }
+    }
+    else if (a === '--budget-usd') {
+      if (o.budgetUsd !== undefined || !takesOptional(i)) throw new Error('--budget-usd needs one USD amount');
+      o.budgetUsd = argv[++i];
+    }
     else if (a === '-i' || a === '--interactive') o.interactive = true;
     else if (a === '--quiet' || a === '-q') o.quiet = true;
     else if (a === '--include-docs') o.includeDocs = true;
@@ -59,6 +74,13 @@ export function parseArgs(argv) {
     else if (o.root === undefined) o.root = a;
     else throw new Error('Only one folder can be checked at a time.');
   }
+  if (o.estimate || o.estimateDemo) {
+    const allowed = ['estimate', 'estimateDemo', 'budgetUsd', 'json', 'md', 'quiet', 'help', 'version', 'failOn', 'root'];
+    if (o.root !== undefined || argv.includes('--fail-on') || Object.keys(o).some(k => !allowed.includes(k))) {
+      throw new Error('Use --estimate separately from scan options. Supported options are --budget-usd, --json, --md and --quiet');
+    }
+    if (o.md === '-') throw new Error('--md needs a file. Use --json - for stdout');
+  } else if (o.budgetUsd !== undefined) throw new Error('--budget-usd needs --estimate or --estimate-demo');
   return o;
 }
 
@@ -81,6 +103,10 @@ export async function main(argv, io = { out: (s) => process.stdout.write(s), err
   try { o = parseArgs(argv); } catch (e) { io.err('call-gauge: ' + e.message + '\n'); return 3; }
   if (o.help) { io.out(HELP); return 0; }
   if (o.version) { io.out(VERSION + '\n'); return 0; }
+  if (o.estimate || o.estimateDemo) {
+    const { runEstimate } = await import('./cost-report.mjs');
+    return runEstimate(o, io);
+  }
   if (o.listRules) { io.out(Object.keys(RULES).map((id) => explainRule(id)).join('\n')); return 0; }
   if (o.explain) { io.out(explainRule(o.explain)); return RULES[String(o.explain).toUpperCase()] ? 0 : 3; }
   if (o.interactive) { const { guided } = await import('./guided.mjs'); return guided(); }
