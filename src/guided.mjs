@@ -1,6 +1,7 @@
 // Guided mode: plain questions and answers for people who do not use the command line often.
 import readline from 'node:readline';
-import { existsSync, writeFileSync } from 'node:fs';
+import { saveReports } from './outputs.mjs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { scan } from './scan.mjs';
 import { renderText, renderMarkdown } from './report.mjs';
@@ -43,7 +44,11 @@ export async function guided(input = process.stdin, output = process.stdout) {
     say('');
     output.write(renderText(res, { quiet: true, displayRoot: c === '1' ? 'bundled demo' : path.resolve(root) }).replace(DISCLAIMER + '\n', ''));
     const s = await ask('Save this as a Markdown file (call-gauge-report.md here)? y/N: ');
-    if (s && /^y/i.test(s)) { writeFileSync('call-gauge-report.md', renderMarkdown(res)); say('Saved ' + path.resolve('call-gauge-report.md')); }
+    if (s && /^y/i.test(s)) {
+      const file = 'call-gauge-report.md';
+      try { saveReports([[file, renderMarkdown(res), 'md']], { input: root }); say('Saved ' + path.resolve(file)); }
+      catch (e) { say(e.message); rl.close(); return 3; }
+    }
     say(DISCLAIMER);
   }
 }

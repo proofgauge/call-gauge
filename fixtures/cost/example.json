@@ -1,0 +1,22 @@
+{
+  "workloads": [
+    {
+      "name": "lookup",
+      "requests": 1000,
+      "inputTokens": 1200,
+      "cachedInputTokens": 200,
+      "outputTokens": 250,
+      "usdPerMillion": { "input": "1.40", "cached": "0.25", "output": "4" },
+      "tools": [
+        { "name": "search", "calls": 2, "usdPerCall": "0.005" }
+      ]
+    },
+    {
+      "name": "summary",
+      "requests": 200,
+      "inputTokens": 1500,
+      "outputTokens": 500,
+      "usdPerMillion": { "input": "2", "output": "6" }
+    }
+  ]
+}

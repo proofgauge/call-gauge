@@ -95,13 +95,41 @@ const P = {
   frequency: key('(?:frequency_penalty|frequencyPenalty)'),
   stop: key('(?:stop|stop_sequences|stopSequences)'),
   search: /\b(search_parameters|searchParameters|SearchParameters)\b/g,
-  maxTurns: /\b(max_turns|maxTurns)\b/,
   reasoningKw: /(?:^|[,(\s])reasoning\s*=(?!=)/g,
   effort: /\b(?:reasoning_effort|reasoningEffort|effort)\b["']?\s*[:=]\s*["']([a-z]+)["']/g,
   tool: new RegExp('(?:type["\']?\\s*[:=]\\s*["\'](' + SERVER_TOOLS.join('|') + ')["\'])|\\b(' + SERVER_TOOLS.filter((t) => t !== 'mcp').join('|') + ')\\s*\\(|tools\\.(webSearch|xSearch|codeExecution|collectionsSearch|mcp(?:Server)?)\\s*\\(', 'g'),
 };
 
 function baseModel(slug) { return slug.replace(/-latest$/, ''); }
+
+// CG030 needs an actual request option. A mention in a prompt, a commented
+// example or a nested tool schema cannot establish the number of turns.
+function hasTurnLimit(block) {
+  if (block.approx) {
+    // Raw HTTP is approximate. Look for a positive property in this window
+    // only, never a cap elsewhere in the file.
+    return /[,{]\s*["']?(?:max_turns|maxTurns)["']?\s*:\s*[1-9]\d*\s*[,}]/.test(block.body);
+  }
+  const pattern = /#[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\/|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60|[\w$]+|\S/g;
+  const tokens = block.body.match(pattern).filter(t => !/^(#|\/\/|\/\*)/.test(t));
+  const keyAt = i => tokens[i]?.replace(/^["']|["']$/g, '');
+  const options = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t === '(' || t === '[' || t === '{') {
+      const wrapper = [':', '='].includes(tokens[i - 1]) &&
+        ['extra_body', 'extraBody', 'providerOptions', 'xai'].includes(keyAt(i - 2));
+      options.push(i === 0 || (options.at(-1) && t === '{' && (i === 1 || wrapper)));
+    } else if (t === ')' || t === ']' || t === '}') {
+      options.pop();
+    } else if (options.at(-1) && ['max_turns', 'maxTurns'].includes(keyAt(i)) &&
+      ['(', '{', ','].includes(tokens[i - 1]) && [':', '='].includes(tokens[i + 1]) &&
+      /^[1-9]\d*$/.test(tokens[i + 2]) && [',', ')', '}'].includes(tokens[i + 3])) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** Scan one file's text. Returns findings. */
 export function scanText(text, file, opts = {}) {
@@ -195,9 +223,9 @@ export function scanText(text, file, opts = {}) {
       for (const m of b.body.matchAll(P.reasoningKw)) add('CG023', at(m.index), 'The OpenAI Python SDK raises TypeError for unknown keyword arguments, so reasoning=... stops the call before it is sent.', 'Use reasoning_effort="low" (Chat Completions), or pass it as extra_body={"reasoning": {...}}, or move to client.responses.create(..., reasoning={...}).');
     }
     const tools = [...b.body.matchAll(P.tool)];
-    if (tools.length && b.api !== 'chat' && !P.maxTurns.test(b.body) && !(b.approx && P.maxTurns.test(text))) {
+    if (tools.length && b.api !== 'chat' && !hasTurnLimit(b)) {
       const names = [...new Set(tools.map((m) => m[1] || m[2] || m[3]))].join(', ');
-      add('CG030', at(tools[0].index), 'This ' + apiName + ' call enables server-side tools (' + names + ') with no max_turns. xAI runs the tool loop on its side and bills tokens plus every tool call, so one request can run many searches. max_turns caps the turns of that loop; it is not a strict budget (one turn can contain several parallel calls).', 'Add max_turns (for example 2-3 for ordinary lookups) and read usage / server_side_tool_usage in the response to see what you paid for.');
+      add('CG030', at(tools[0].index), 'This ' + apiName + ' call enables server-side tools (' + names + '). A positive max_turns could not be confirmed. Each turn may run several billable tool calls.', 'Check the runtime limit or set a positive max_turns. Use --estimate with the expected number of tool calls per request to check the cost.');
     }
   }
   return dedupe(findings);
@@ -233,6 +261,9 @@ export function scan(root, opts = {}) {
   const abs = path.resolve(root);
   const skipped = { tests: 0 };
   const files = listFiles(abs, opts, skipped);
+  const singleFile = statSync(abs).isFile();
+  const base = singleFile ? path.dirname(abs) : abs;
+  let previousReports = 0;
   let findings = [];
   let xaiFiles = 0;
   let read = 0;
@@ -241,8 +272,9 @@ export function scan(root, opts = {}) {
     let text;
     try { if (statSync(f).size > MAX_BYTES) continue; text = readFileSync(f, 'utf8'); } catch { continue; }
     if (text.includes('\u0000')) continue;
+    if (!singleFile && opts.skipReport?.(f, text)) { previousReports++; continue; }
     read++;
-    const rel = path.relative(statSync(abs).isFile() ? path.dirname(abs) : abs, f).split(path.sep).join('/') || path.basename(f);
+    const rel = path.relative(base, f).split(path.sep).join('/') || path.basename(f);
     if (XAI_MARKER.test(text)) xaiFiles++;
     if (/\.ipynb$/i.test(f)) {
       const cells = notebookCells(text);
@@ -259,5 +291,5 @@ export function scan(root, opts = {}) {
   findings.sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
   const counts = { FAIL: 0, WARN: 0, INFO: 0 };
   for (const f of findings) counts[f.severity]++;
-  return { root: abs, testFilesSkipped: skipped.tests, filesListed: files.length, filesRead: read, xaiFiles, models: [...modelsSeen].map(([id, w]) => ({ id, ...w })), findings, counts };
+  return { root: abs, testFilesSkipped: skipped.tests, filesListed: files.length - previousReports, filesRead: read, xaiFiles, models: [...modelsSeen].map(([id, w]) => ({ id, ...w })), findings, counts };
 }
