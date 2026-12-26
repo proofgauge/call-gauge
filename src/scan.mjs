@@ -261,6 +261,9 @@ export function scan(root, opts = {}) {
   const abs = path.resolve(root);
   const skipped = { tests: 0 };
   const files = listFiles(abs, opts, skipped);
+  const singleFile = statSync(abs).isFile();
+  const base = singleFile ? path.dirname(abs) : abs;
+  let previousReports = 0;
   let findings = [];
   let xaiFiles = 0;
   let read = 0;
@@ -269,8 +272,9 @@ export function scan(root, opts = {}) {
     let text;
     try { if (statSync(f).size > MAX_BYTES) continue; text = readFileSync(f, 'utf8'); } catch { continue; }
     if (text.includes('\u0000')) continue;
+    if (!singleFile && opts.skipReport?.(f, text)) { previousReports++; continue; }
     read++;
-    const rel = path.relative(statSync(abs).isFile() ? path.dirname(abs) : abs, f).split(path.sep).join('/') || path.basename(f);
+    const rel = path.relative(base, f).split(path.sep).join('/') || path.basename(f);
     if (XAI_MARKER.test(text)) xaiFiles++;
     if (/\.ipynb$/i.test(f)) {
       const cells = notebookCells(text);
@@ -287,5 +291,5 @@ export function scan(root, opts = {}) {
   findings.sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
   const counts = { FAIL: 0, WARN: 0, INFO: 0 };
   for (const f of findings) counts[f.severity]++;
-  return { root: abs, testFilesSkipped: skipped.tests, filesListed: files.length, filesRead: read, xaiFiles, models: [...modelsSeen].map(([id, w]) => ({ id, ...w })), findings, counts };
+  return { root: abs, testFilesSkipped: skipped.tests, filesListed: files.length - previousReports, filesRead: read, xaiFiles, models: [...modelsSeen].map(([id, w]) => ({ id, ...w })), findings, counts };
 }

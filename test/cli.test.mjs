@@ -127,3 +127,88 @@ test('the npm bin entry (src/bin.mjs) runs the CLI', async () => {
   assert.equal(r.status, 0);
   assert.match(r.stdout, /^0\.1\.0/);
 });
+
+test('scan reports never replace a source, an unrelated file or another output', () => {
+  const cwd = tmpProject({ 'input.js': 'const v = 1;', 'notes.md': 'approved' });
+  for (const args of [
+    ['input.js', '--json', 'input.js'], ['.', '--json', 'input.js'],
+    ['.', '--json', 'new.json', '--md', 'notes.md'],
+    ['.', '--json', 'new.json', '--sarif', './new.json'],
+    ['.', '--json', 'new.json', '--sarif', 'notes.md/results.sarif'],
+  ]) {
+    const r = run(args, { cwd });
+    assert.equal(r.code, 3, args.join(' '));
+    assert.doesNotMatch(r.err, /Saved |at file:/);
+    assert.equal(existsSync(path.join(cwd, 'new.json')), false);
+    assert.equal(readFileSync(path.join(cwd, 'input.js'), 'utf8'), 'const v = 1;');
+    assert.equal(readFileSync(path.join(cwd, 'notes.md'), 'utf8'), 'approved');
+  }
+});
+
+test('a repeat scan updates generated reports without including their own findings', () => {
+  const cwd = tmpProject({ 'input.py': 'm = "grok-3"\n' });
+  const args = ['.', '--include-docs', '--json', 'scan.json', '--md', 'scan.md', '--sarif', 'result.sarif'];
+  for (let i = 0; i < 2; i++) {
+    const r = run(args, { cwd });
+    assert.equal(r.code, 0, r.err);
+    const j = JSON.parse(readFileSync(path.join(cwd, 'scan.json'), 'utf8'));
+    assert.equal(j.filesRead, 1);
+    assert.equal(j.filesListed, 1);
+    assert.equal(j.findings.length, 1);
+  }
+  const single = run(['scan.json', '--json', 'scan.json'], { cwd });
+  assert.equal(single.code, 3);
+});
+
+test('a late update failure restores old reports and removes newly written reports', async t => {
+  const fs = (await import('node:fs')).default;
+  const { saveReports } = await import('../src/outputs.mjs');
+  const old = '# call-gauge report\n\n**previous**\n';
+  const cwd = tmpProject({ 'first.md': old, 'locked.md': old });
+  const names = ['first.md', 'new.md', 'locked.md'].map(name => path.join(cwd, name));
+  const rename = fs.renameSync;
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    if (to === names[2]) throw new Error('file is locked');
+    rename(from, to);
+  });
+  assert.throws(() => saveReports(names.map(file => [file, 'replacement', 'md'])), /Cannot save/);
+  assert.deepEqual(fs.readdirSync(cwd).sort(), ['first.md', 'locked.md']);
+  for (const file of [names[0], names[2]]) assert.equal(readFileSync(file, 'utf8'), old);
+});
+
+test('an estimate cannot leave a new report behind if its other target is blocked', () => {
+  const cwd = tmpProject({ 'blocked': 'unchanged' });
+  const r = run(['--estimate-demo', '--md', 'new.md', '--json', 'blocked/result.json'], { cwd });
+  assert.equal(r.code, 3);
+  assert.equal(existsSync(path.join(cwd, 'new.md')), false);
+  assert.equal(readFileSync(path.join(cwd, 'blocked'), 'utf8'), 'unchanged');
+});
+
+test('new cost reports keep exclusive creation if a target appears during save', async t => {
+  const fs = (await import('node:fs')).default;
+  const { saveReports } = await import('../src/outputs.mjs');
+  const cwd = tmpProject({});
+  const first = path.join(cwd, 'cost.md'), second = path.join(cwd, 'cost.json');
+  const copy = fs.copyFileSync;
+  t.mock.method(fs, 'copyFileSync', (from, to, flags) => {
+    if (to === second) fs.writeFileSync(second, 'other writer');
+    copy(from, to, flags);
+  });
+  assert.throws(() => saveReports([[first, 'md'], [second, 'json']], { exclusive: true }), /Cannot save/);
+  assert.deepEqual(fs.readdirSync(cwd), ['cost.json']);
+  assert.equal(readFileSync(second, 'utf8'), 'other writer');
+});
+
+test('a symlink is never followed when writing a report', { skip: process.platform === 'win32' }, async () => {
+  const { symlinkSync } = await import('node:fs');
+  const cwd = tmpProject({ 'keep': 'unchanged' });
+  symlinkSync('keep', path.join(cwd, 'link.md'));
+  assert.equal(run(['--demo', '--md', 'link.md'], { cwd }).code, 3);
+  assert.equal(readFileSync(path.join(cwd, 'keep'), 'utf8'), 'unchanged');
+});
+
+test('explicit annotations cannot pollute JSON stdout', () => {
+  const r = run(['--demo', '--json', '-', '--annotations']);
+  assert.equal(r.code, 0);
+  assert.equal(JSON.parse(r.out).tool, 'call-gauge');
+});

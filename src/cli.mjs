@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // call-gauge command line.
-import { writeFileSync, mkdirSync, existsSync, statSync, realpathSync } from 'node:fs';
+import { saveReports, skipOldReports } from './outputs.mjs';
+import { existsSync, statSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scan } from './scan.mjs';
@@ -74,12 +75,12 @@ export function parseArgs(argv) {
     else if (o.root === undefined) o.root = a;
     else throw new Error('Only one folder can be checked at a time.');
   }
+  if (o.md === '-' || o.sarif === '-') throw new Error('Use --json - for stdout and files for other formats');
   if (o.estimate || o.estimateDemo) {
     const allowed = ['estimate', 'estimateDemo', 'budgetUsd', 'json', 'md', 'quiet', 'help', 'version', 'failOn', 'root'];
     if (o.root !== undefined || argv.includes('--fail-on') || Object.keys(o).some(k => !allowed.includes(k))) {
       throw new Error('Use --estimate separately from scan options. Supported options are --budget-usd, --json, --md and --quiet');
     }
-    if (o.md === '-') throw new Error('--md needs a file. Use --json - for stdout');
   } else if (o.budgetUsd !== undefined) throw new Error('--budget-usd needs --estimate or --estimate-demo');
   return o;
 }
@@ -96,8 +97,6 @@ export function explainRule(id) {
   return String(id).toUpperCase() + ' (' + r.sev + '): ' + r.title + '\nSource: ' + SOURCES[r.src] + '\nRules as of ' + RULES_DATE + '. Full list with examples: https://github.com/proofgauge/call-gauge/blob/main/docs/rules.md\n';
 }
 
-const save = (file, text) => { const dir = path.dirname(path.resolve(file)); if (!existsSync(dir)) mkdirSync(dir, { recursive: true }); writeFileSync(file, text); };
-
 export async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s), env: process.env }) {
   let o;
   try { o = parseArgs(argv); } catch (e) { io.err('call-gauge: ' + e.message + '\n'); return 3; }
@@ -112,7 +111,7 @@ export async function main(argv, io = { out: (s) => process.stdout.write(s), err
   if (o.interactive) { const { guided } = await import('./guided.mjs'); return guided(); }
   const root = o.demo ? DEMO_DIR : (o.root || '.');
   if (!existsSync(root)) { io.err('call-gauge: not found: ' + root + '\n'); return 3; }
-  const res = scan(root, { includeDocs: o.includeDocs, includeTests: o.includeTests });
+  const res = scan(root, { includeDocs: o.includeDocs, includeTests: o.includeTests, skipReport: skipOldReports(o) });
   let code = 0;
   let liveNote;
   if (o.live) {
@@ -124,10 +123,14 @@ export async function main(argv, io = { out: (s) => process.stdout.write(s), err
   const text = renderText(res, { quiet: o.quiet, displayRoot: display }) + (liveNote ? '\n' + liveNote + '\n' : '');
   if (o.json === '-') { io.out(renderJson(res, { live: liveNote })); io.err(text); }
   else io.out(text);
-  if (o.json && o.json !== '-') { save(o.json, renderJson(res, { live: liveNote })); io.err('Saved ' + o.json + '\n'); }
-  if (o.md) { save(o.md, renderMarkdown(res)); io.err('Saved ' + o.md + '\n'); }
-  if (o.sarif) { save(o.sarif, renderSarif(res)); io.err('Saved ' + o.sarif + '\n'); }
-  if (o.annotations === true || (o.annotations === undefined && io.env.GITHUB_ACTIONS === 'true' && o.json !== '-')) {
+  const files = [];
+  if (o.json && o.json !== '-') files.push([o.json, renderJson(res, { live: liveNote }), 'json']);
+  if (o.md) files.push([o.md, renderMarkdown(res), 'md']);
+  if (o.sarif) files.push([o.sarif, renderSarif(res), 'sarif']);
+  try { saveReports(files, { input: root }); }
+  catch (e) { io.err('call-gauge: ' + e.message + '\n'); return 3; }
+  for (const [file] of files) io.err('Saved ' + file + '\n');
+  if (o.json !== '-' && (o.annotations === true || (o.annotations === undefined && io.env.GITHUB_ACTIONS === 'true'))) {
     let prefix = '';
     if (!o.demo && io.env.GITHUB_WORKSPACE) { const r = path.relative(io.env.GITHUB_WORKSPACE, path.resolve(root)); prefix = r && statSync(root).isDirectory() ? r.split(path.sep).join('/') + '/' : ''; }
     io.out(renderAnnotations(res, prefix));

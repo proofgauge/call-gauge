@@ -132,6 +132,18 @@ XAI_API_KEY=... npx --yes github:proofgauge/call-gauge . --live   # also compare
 
 **As a library:** `import { scan, renderText } from 'call-gauge'`. The JSON report has `schemaVersion: 1`.
 
+## Saving reports safely
+
+Use separate paths for each format. A scan can refresh a previous report with
+the matching call-gauge header. Choose another file for an unrelated document,
+an explicit input or a symbolic link. Cost estimates always require new files.
+A folder scan omits a previous report at a selected output path.
+
+Reports are prepared together and a failed update triggers rollback. Keep
+enough space for both versions, use one writer per path and check any
+`.call-gauge-` directories if recovery fails. With `--json -` stdout contains
+only JSON, even with `--annotations`.
+
 ## What it checks
 
 12 rules, each with its source: **[docs/rules.md](docs/rules.md)**. In short:

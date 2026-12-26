@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { saveReports } from './outputs.mjs';
 import { estimateCost } from './cost.mjs';
 
 const header = report => (report.example ? 'Example with synthetic prices and counts. ' : '') +
@@ -67,16 +67,7 @@ export function runEstimate(opts, io) {
     const files = [];
     if (opts.md) files.push([opts.md, renderCostMarkdown(report)]);
     if (opts.json && opts.json !== '-') files.push([opts.json, json]);
-    const targets = new Set();
-    for (const [file] of files) {
-      const target = path.resolve(file);
-      if (existsSync(target) || targets.has(target)) throw new Error('Choose a new, distinct file for each cost report');
-      targets.add(target);
-    }
-    for (const [file, body] of files) {
-      mkdirSync(path.dirname(file), { recursive: true });
-      writeFileSync(file, body, { flag: 'wx' });
-    }
+    saveReports(files, { exclusive: true });
     const text = renderCostText(report, opts);
     if (opts.json === '-') { io.out(json); io.err(text); }
     else io.out(text);
